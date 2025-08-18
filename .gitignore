@@ -1,0 +1,9 @@
+/generated/prisma
+# dependencies
+/node_modules
+
+# build
+/dist
+
+# env
+.env

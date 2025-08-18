@@ -1,0 +1,141 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- NOSSAS TABELAS DEFINIDAS AQUI ---
+
+model Contratantes {
+  id           Int        @id @default(autoincrement())
+  nome_empresa String
+  logo_url     String?
+  cnpj         String     @unique
+  email        String     @unique
+  telefone     String?
+  endereco     String?
+  
+  usuarios     Usuarios[]
+  projetos     Projetos[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Usuarios {
+  id             Int          @id @default(autoincrement())
+  nome           String
+  email          String       @unique
+  senha_hash     String
+  contratante_id Int
+  contratante    Contratantes @relation(fields: [contratante_id], references: [id])
+  
+  assinaturas    Assinaturas[]
+  documentos     Documentos[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Projetos {
+  id                  Int                 @id @default(autoincrement())
+  nome_projeto        String
+  status              String
+  contratante_id      Int
+  contratante         Contratantes        @relation(fields: [contratante_id], references: [id])
+  
+  etapas              Etapa_projeto[]
+  projeto_contratadas Projeto_Contratadas[]
+  documentos          Documentos[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Contratadas {
+  id                  Int                 @id @default(autoincrement())
+  nome_empresa        String
+  cnpj                String              @unique
+  
+  projeto_contratadas Projeto_Contratadas[]
+  entregas            Entrega[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Tabela de Junção para a relação Muitos-para-Muitos
+model Projeto_Contratadas {
+  projeto_id    Int
+  contratada_id Int
+  projeto       Projetos    @relation(fields: [projeto_id], references: [id])
+  contratada    Contratadas @relation(fields: [contratada_id], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projeto_id, contratada_id]) // Chave primária composta
+}
+
+model Etapa_projeto {
+  id         Int           @id @default(autoincrement())
+  nome_etapa String
+  ordem      Int
+  status     String
+  projeto_id Int
+  projeto    Projetos      @relation(fields: [projeto_id], references: [id])
+  
+  entregas   Entrega[]
+  assinaturas Assinaturas[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Entrega {
+  id            Int         @id @default(autoincrement())
+  titulo        String
+  status        String
+  responsavel   String // "Contratante" ou "Contratada"
+  etapa_id      Int
+  contratada_id Int?
+  etapa         Etapa_projeto @relation(fields: [etapa_id], references: [id])
+  contratada    Contratadas?  @relation(fields: [contratada_id], references: [id])
+  
+  documentos    Documentos[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Documentos {
+  id           Int       @id @default(autoincrement())
+  nome_arquivo String
+  uploader_id  Int
+  entrega_id   Int?
+  projeto_id   Int?
+  uploader     Usuarios  @relation(fields: [uploader_id], references: [id])
+  entrega      Entrega?  @relation(fields: [entrega_id], references: [id])
+  projeto      Projetos? @relation(fields: [projeto_id], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Assinaturas {
+  id         Int           @id @default(autoincrement())
+  status     String
+  etapa_id   Int
+  usuario_id Int
+  etapa      Etapa_projeto @relation(fields: [etapa_id], references: [id])
+  usuario    Usuarios      @relation(fields: [usuario_id], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
